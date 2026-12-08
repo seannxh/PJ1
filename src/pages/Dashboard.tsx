@@ -1,139 +1,153 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import Navbar from '../components/Navbar'
-import StatusBadge from '../components/StatusBadge'
-import { ReviewCardSkeleton } from '../components/LoadingSkeleton'
-import { GitHubIcon, PlusCircleIcon } from '../components/icons'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Plus, Search } from 'lucide-react'
+import { Button, Card, EmptyState, ErrorBanner, SeverityBadge, Skeleton, StatusBadge } from '../components/ui'
+import NewReviewDialog from '../components/NewReviewDialog'
 import { getReviews } from '../api/reviews'
+import { formatDateTime } from '../lib/formatDate'
 import { config } from '../config/env'
-import { formatDate } from '../lib/formatDate'
-import type { User, Review } from '../types'
+import type { Review, ReviewStatus } from '../types'
 
-interface Props {
-  user: User
-}
+const field = 'h-9 rounded-lg border border-line bg-surface px-3 text-sm focus:border-brand focus:outline-none'
 
-function EmptyState() {
+function Stat({ label, value, hint }: { label: string; value: string | number; hint: string }) {
   return (
-    <div className="flex flex-col items-center justify-center py-24 text-center animate-fade-in">
-      <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.06]">
-        <svg className="h-10 w-10 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-        </svg>
-      </div>
-      <h3 className="text-lg font-semibold text-white">No reviews yet</h3>
-      <p className="mt-2 max-w-sm text-sm text-gray-500 leading-relaxed">
-        Install the ReviewAI GitHub App and open a pull request to see AI-powered code reviews appear here.
-      </p>
-      <a
-        href={config.githubInstallUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-8 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-purple-500/20 transition-all hover:shadow-purple-500/35 hover:scale-[1.02]"
-      >
-        <PlusCircleIcon className="h-4 w-4" />
-        Install GitHub App
-      </a>
-    </div>
+    <Card className="p-5">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{value}</p>
+      <p className="mt-1 text-xs text-muted">{hint}</p>
+    </Card>
   )
 }
 
-function ReviewCard({ review }: { review: Review }) {
-  return (
-    <Link
-      to={`/reviews/${review.id}`}
-      className="block card-hover glass rounded-xl border border-white/[0.06] p-5 animate-fade-in"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
-              <GitHubIcon className="h-3.5 w-3.5" />
-              {review.repoFullName}
-            </span>
-            <span className="text-gray-700">·</span>
-            <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-xs font-mono text-gray-500">
-              #{review.prNumber}
-            </span>
-          </div>
-          <h3 className="text-sm font-semibold text-white leading-snug line-clamp-2">
-            {review.prTitle}
-          </h3>
-        </div>
-        <div className="flex-shrink-0">
-          <StatusBadge status={review.status} />
-        </div>
-      </div>
-      <div className="mt-4 flex items-center gap-4 text-xs text-gray-600">
-        <span className="flex items-center gap-1.5">
-          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          {formatDate(review.createdAt)}
-        </span>
-        <span className="flex items-center gap-1 text-gray-700 ml-auto">
-          View review
-          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
-        </span>
-      </div>
-    </Link>
+export default function Dashboard() {
+  const [reviews, setReviews] = useState<Review[] | null>(null)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [repo, setRepo] = useState('all')
+  const [status, setStatus] = useState<ReviewStatus | 'all'>('all')
+  const [creating, setCreating] = useState(false)
+  const navigate = useNavigate()
+
+  const load = useCallback(
+    () => getReviews()
+      .then((data) => { setReviews(data); setError('') })
+      .catch((e: Error) => setError(e.message)),
+    [],
   )
-}
 
-export default function Dashboard({ user }: Props) {
-  const [reviews, setReviews] = useState<Review[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  useEffect(() => { load() }, [load])
 
+  // refresh while anything is still running
+  const running = reviews?.some((r) => r.status === 'pending' || r.status === 'processing')
   useEffect(() => {
-    getReviews()
-      .then(setReviews)
-      .catch(() => setError('Failed to load reviews. Please try again.'))
-      .finally(() => setLoading(false))
-  }, [])
+    if (!running) return
+    const timer = setInterval(load, 5000)
+    return () => clearInterval(timer)
+  }, [running, load])
+
+  const all = useMemo(() => reviews ?? [], [reviews])
+  const repos = useMemo(() => [...new Set(all.map((r) => r.repoFullName))].sort(), [all])
+  const visible = all.filter((r) =>
+    (repo === 'all' || r.repoFullName === repo)
+    && (status === 'all' || r.status === status)
+    && `${r.prTitle} ${r.repoFullName} #${r.prNumber}`.toLowerCase().includes(query.trim().toLowerCase()))
+
+  const finished = all.filter((r) => r.status === 'complete' || r.status === 'failed')
+  const completed = finished.filter((r) => r.status === 'complete')
+  const total = (key: 'error' | 'warning') => completed.reduce((sum, r) => sum + r.counts[key], 0)
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white">
-      <Navbar user={user} />
-      <main className="mx-auto max-w-3xl px-4 sm:px-6 py-10">
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Code Reviews</h1>
-            <p className="mt-1 text-sm text-gray-500">
-              {loading ? 'Loading your reviews…' : reviews.length === 0 ? 'No reviews yet' : `${reviews.length} review${reviews.length === 1 ? '' : 's'}`}
-            </p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Reviews</h1>
+          <p className="mt-1 text-sm text-muted">Pull request reviews for repositories you have access to.</p>
+        </div>
+        <Button onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden /> New review</Button>
+      </div>
+
+      {error && <ErrorBanner>{error} <button onClick={load} className="font-medium underline">Retry</button></ErrorBanner>}
+
+      <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {reviews === null && !error ? (
+          [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)
+        ) : (
+          <>
+            <Stat label="Reviews" value={all.length} hint={`${repos.length} ${repos.length === 1 ? 'repository' : 'repositories'}`} />
+            <Stat label="Errors found" value={total('error')} hint="Across completed reviews" />
+            <Stat label="Warnings found" value={total('warning')} hint="Across completed reviews" />
+            <Stat label="Success rate" value={finished.length ? `${Math.round((completed.length / finished.length) * 100)}%` : '—'} hint="Completed vs. failed" />
+          </>
+        )}
+      </section>
+
+      <Card>
+        <div className="flex flex-wrap items-center gap-3 border-b border-line p-3">
+          <div className="relative min-w-48 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted" aria-hidden />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search reviews" placeholder="Search title, repository or number" className={`${field} w-full pl-9`} />
           </div>
-          <a
-            href={config.githubInstallUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-gray-400 hover:bg-white/10 hover:text-white transition-all"
-          >
-            <PlusCircleIcon className="h-3.5 w-3.5" />
-            Add repos
-          </a>
+          <select value={repo} onChange={(e) => setRepo(e.target.value)} aria-label="Repository" className={field}>
+            <option value="all">All repositories</option>
+            {repos.map((r) => <option key={r}>{r}</option>)}
+          </select>
+          <select value={status} onChange={(e) => setStatus(e.target.value as ReviewStatus | 'all')} aria-label="Status" className={field}>
+            <option value="all">Any status</option>
+            <option value="pending">Queued</option>
+            <option value="processing">Reviewing</option>
+            <option value="complete">Complete</option>
+            <option value="failed">Failed</option>
+          </select>
         </div>
 
-        {error && (
-          <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-400 animate-fade-in">
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="space-y-3">
-            {[...Array(4)].map((_, i) => <ReviewCardSkeleton key={i} />)}
-          </div>
-        ) : reviews.length === 0 && !error ? (
-          <EmptyState />
+        {reviews === null ? (
+          error ? null : <div className="space-y-3 p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
+        ) : all.length === 0 ? (
+          <EmptyState
+            title="No reviews yet"
+            action={<a href={config.githubInstallUrl} className="text-sm font-medium text-brand hover:underline">Install the GitHub App</a>}
+          >
+            Open a pull request on a connected repository, or start a review yourself.
+          </EmptyState>
+        ) : visible.length === 0 ? (
+          <EmptyState title="Nothing matches">Try a different search or filter.</EmptyState>
         ) : (
-          <div className="space-y-3">
-            {reviews.map((review) => <ReviewCard key={review.id} review={review} />)}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Pull request</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Findings</th>
+                  <th className="px-4 py-3 font-medium">Started</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {visible.map((r) => (
+                  <tr key={r.id} className="hover:bg-subtle/60">
+                    <td className="px-4 py-3">
+                      <Link to={`/reviews/${r.id}`} className="font-medium hover:text-brand">{r.prTitle}</Link>
+                      <p className="mt-0.5 font-mono text-xs text-muted">{r.repoFullName} #{r.prNumber}</p>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3"><StatusBadge status={r.status} /></td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-1.5">
+                        {r.status !== 'complete' ? <span className="text-muted">—</span>
+                          : r.counts.error + r.counts.warning + r.counts.suggestion === 0 ? <span className="text-muted">None</span>
+                          : (['error', 'warning', 'suggestion'] as const).filter((s) => r.counts[s] > 0).map((s) => <SeverityBadge key={s} severity={s} count={r.counts[s]} />)}
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-muted">{formatDateTime(r.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </main>
+      </Card>
+
+      {creating && <NewReviewDialog onClose={() => setCreating(false)} onCreated={(r) => navigate(`/reviews/${r.id}`)} />}
     </div>
   )
 }

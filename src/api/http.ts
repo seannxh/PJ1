@@ -1,27 +1,13 @@
 import axios, { AxiosError } from 'axios'
-import { config } from '../config/env'
 
 /**
- * Shared HTTP client for the backend API.
- *
- * `withCredentials: true` is essential here: authentication is session-cookie
- * based (set by the Spring Security backend during the GitHub OAuth flow), so
- * the browser must send that cookie on every cross-origin request.
+ * Same-origin client with session cookies. Axios copies the XSRF-TOKEN cookie into the
+ * X-XSRF-TOKEN header on state-changing requests, which the backend requires.
  */
-export const http = axios.create({
-  baseURL: config.apiBaseUrl,
-  withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
+export const http = axios.create({ withCredentials: true })
 
-/**
- * A normalized error shape the UI can rely on, regardless of whether a failure
- * originated from the network, a non-2xx response, or unexpected runtime state.
- */
+/** A normalized error so components never deal with Axios internals. */
 export class ApiError extends Error {
-  /** HTTP status code, or `undefined` if the request never reached the server. */
   readonly status?: number
 
   constructor(message: string, status?: number) {
@@ -31,17 +17,13 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Translate raw Axios rejections into {@link ApiError} so callers (and the React
- * components above them) never have to reason about Axios internals. Successful
- * responses pass through untouched.
- */
 http.interceptors.response.use(
   (response) => response,
   (error: AxiosError<{ message?: string }>) => {
     const status = error.response?.status
-    const message =
-      error.response?.data?.message ?? error.message ?? 'Unexpected network error'
+    const message = !error.response
+      ? 'We can’t reach the server. It may be waking up; try again in a minute.'
+      : (error.response.data?.message ?? 'Something went wrong. Please try again.')
     return Promise.reject(new ApiError(message, status))
   },
 )

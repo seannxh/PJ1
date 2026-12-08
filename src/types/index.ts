@@ -1,32 +1,35 @@
 export type ReviewStatus = 'pending' | 'processing' | 'complete' | 'failed'
 export type Severity = 'error' | 'warning' | 'suggestion'
 
-// Matches exactly what GET /api/auth/me returns from AuthController.java
+/** GET /api/auth/me */
 export interface User {
-  id: number
-  githubId: string
-  githubUsername: string   
-  email: string            
-  avatarUrl: string       
-  createdAt: string
+  githubUsername: string
+  name: string | null
+  avatarUrl: string
 }
 
 export interface ReviewComment {
-  id: number
+  id: string
   filePath: string
   lineNumber: number | null
   severity: Severity
   comment: string
   suggestion: string | null
+  postedToGithub: boolean
 }
 
 export interface Review {
-  id: string              // UUID string from backend
-  repoFullName: string    // e.g. "sean/my-repo" — backend field name is repoFullName
+  id: string
+  repoFullName: string
   prNumber: number
   prTitle: string
-  prUrl?: string          // not returned by backend currently, optional
+  prUrl: string
   status: ReviewStatus
+  summary: string | null
+  errorMessage: string | null
   createdAt: string
-  comments?: ReviewComment[]
+  completedAt: string | null
+  counts: Record<Severity, number>
+  /** Only present on the single-review endpoint. */
+  comments: ReviewComment[] | null
 }
