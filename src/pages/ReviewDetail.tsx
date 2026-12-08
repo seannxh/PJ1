@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, FileCode, RefreshCw } from 'lucide-react'
 import { Button, Card, EmptyState, ErrorBanner, SeverityBadge, Skeleton, StatusBadge } from '../components/ui'
 import { severityStyle } from '../lib/severity'
-import { createReview, getReview } from '../api/reviews'
+import { useDataSource } from '../lib/dataSource'
 import { formatDateTime } from '../lib/formatDate'
 import { cn } from '../lib/cn'
 import type { Review, ReviewComment, Severity } from '../types'
@@ -31,6 +31,7 @@ function Finding({ comment }: { comment: ReviewComment }) {
 export default function ReviewDetail() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const { base, getReview, createReview } = useDataSource()
   const [loaded, setLoaded] = useState<Review | null>(null)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<Severity | 'all'>('all')
@@ -40,7 +41,7 @@ export default function ReviewDetail() {
     () => getReview(id)
       .then((r) => { setLoaded(r); setError('') })
       .catch((e: Error) => setError(e.message)),
-    [id],
+    [id, getReview],
   )
 
   useEffect(() => { load() }, [load])
@@ -59,7 +60,7 @@ export default function ReviewDetail() {
     setRetrying(true)
     try {
       const next = await createReview(review.repoFullName, review.prNumber)
-      navigate(`/reviews/${next.id}`)
+      navigate(`${base}/reviews/${next.id}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start the review.')
     } finally {
@@ -73,7 +74,7 @@ export default function ReviewDetail() {
 
   return (
     <div className="space-y-6">
-      <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
+      <Link to={`${base}/dashboard`} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
         <ArrowLeft className="h-4 w-4" aria-hidden /> All reviews
       </Link>
 
@@ -97,9 +98,9 @@ export default function ReviewDetail() {
                   <RefreshCw className="h-4 w-4" aria-hidden /> Review again
                 </Button>
               )}
-              <a href={review.prUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm font-medium hover:bg-subtle">
+              {review.prUrl && <a href={review.prUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm font-medium hover:bg-subtle">
                 <ExternalLink className="h-4 w-4" aria-hidden /> Open on GitHub
-              </a>
+              </a>}
             </div>
           </header>
 

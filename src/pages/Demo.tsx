@@ -100,7 +100,7 @@ export default function Demo({ stageMs = 700 }: { stageMs?: number }) {
     <div className="min-h-screen">
       <header className="border-b border-line">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" aria-label="Home"><Logo /></Link>
+          <Link to="/demo" aria-label="Demo home"><Logo /></Link>
           <div className="flex items-center gap-2">
             <button onClick={toggle} aria-label={dark ? 'Use light theme' : 'Use dark theme'} className="rounded-md p-2 text-muted hover:bg-subtle hover:text-fg">
               {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
@@ -111,7 +111,7 @@ export default function Demo({ stageMs = 700 }: { stageMs?: number }) {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
+        <Link to="/demo" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
           <ArrowLeft className="h-4 w-4" aria-hidden /> Back
         </Link>
         <div>
