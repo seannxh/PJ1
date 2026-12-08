@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Dialog, ErrorBanner } from './ui'
-import { createReview } from '../api/reviews'
+import { useDataSource } from '../lib/dataSource'
 import { parsePullRequest } from '../lib/parsePullRequest'
 import type { Review } from '../types'
 
 const field = 'h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm focus:border-brand focus:outline-none'
 
 export default function NewReviewDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (r: Review) => void }) {
-  const [repository, setRepository] = useState('')
-  const [number, setNumber] = useState('')
+  const { createReview, example } = useDataSource()
+  const [repository, setRepository] = useState(example?.repository ?? '')
+  const [number, setNumber] = useState(example?.prNumber ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 

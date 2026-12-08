@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { LayoutDashboard, LogOut, Menu, Moon, PlugZap, Sun, X } from 'lucide-react'
+import { Code2, LayoutDashboard, LogOut, Menu, Moon, PlugZap, Sun, X } from 'lucide-react'
 import { Logo } from './ui'
 import { logout } from '../api/auth'
 import { useTheme } from '../lib/useTheme'
+import { useDataSource } from '../lib/dataSource'
 import { cn } from '../lib/cn'
 import type { User } from '../types'
 
@@ -12,24 +13,36 @@ const NAV = [
   { to: '/install', label: 'Setup', icon: PlugZap },
 ]
 
-function Sidebar({ user, onNavigate }: { user: User; onNavigate?: () => void }) {
-  const signOut = async () => {
-    try {
-      await logout()
-    } finally {
-      // full reload so no signed-in state survives
-      window.location.assign('/')
-    }
+async function signOutOfServer() {
+  try {
+    await logout()
+  } finally {
+    // full reload so no signed-in state survives
+    window.location.assign('/')
   }
+}
+
+interface ShellProps {
+  user: User
+  /** Defaults to ending the server session. */
+  onSignOut?: () => void
+  signOutLabel?: string
+  notice?: string
+  /** Extra sidebar link, used by the demo. */
+  extraLink?: { to: string; label: string }
+}
+
+function Sidebar({ user, extraLink, onNavigate, onSignOut = signOutOfServer, signOutLabel = 'Sign out' }: ShellProps & { onNavigate?: () => void }) {
+  const { base } = useDataSource()
 
   return (
     <div className="flex h-full flex-col">
       <div className="px-4 py-5"><Logo /></div>
       <nav className="flex-1 space-y-1 px-2" aria-label="Main">
-        {NAV.map(({ to, label, icon: Icon }) => (
+        {[...NAV, ...(extraLink ? [{ ...extraLink, icon: Code2 }] : [])].map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
-            to={to}
+            to={`${base}${to}`}
             onClick={onNavigate}
             className={({ isActive }) => cn(
               'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
@@ -46,7 +59,7 @@ function Sidebar({ user, onNavigate }: { user: User; onNavigate?: () => void }) 
           <p className="truncate text-sm font-medium">{user.name || user.githubUsername}</p>
           <p className="truncate text-xs text-muted">@{user.githubUsername}</p>
         </div>
-        <button onClick={signOut} aria-label="Sign out" title="Sign out" className="rounded-md p-2 text-muted hover:bg-subtle hover:text-fg">
+        <button onClick={onSignOut} aria-label={signOutLabel} title={signOutLabel} className="rounded-md p-2 text-muted hover:bg-subtle hover:text-fg">
           <LogOut className="h-4 w-4" aria-hidden />
         </button>
       </div>
@@ -54,14 +67,14 @@ function Sidebar({ user, onNavigate }: { user: User; onNavigate?: () => void }) 
   )
 }
 
-export default function AppShell({ user }: { user: User }) {
+export default function AppShell(props: ShellProps) {
   const [drawer, setDrawer] = useState(false)
   const { dark, toggle } = useTheme()
 
   return (
     <div className="min-h-screen">
       <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-line bg-surface lg:block">
-        <Sidebar user={user} />
+        <Sidebar {...props} />
       </aside>
 
       {drawer && (
@@ -71,7 +84,7 @@ export default function AppShell({ user }: { user: User }) {
             <button onClick={() => setDrawer(false)} aria-label="Close menu" className="absolute right-3 top-5 rounded-md p-1 text-muted">
               <X className="h-4 w-4" aria-hidden />
             </button>
-            <Sidebar user={user} onNavigate={() => setDrawer(false)} />
+            <Sidebar {...props} onNavigate={() => setDrawer(false)} />
           </aside>
         </div>
       )}
@@ -86,6 +99,7 @@ export default function AppShell({ user }: { user: User }) {
             {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
           </button>
         </header>
+        {props.notice && <p role="note" className="border-b border-line bg-brand/10 px-4 py-2 text-center text-sm text-brand sm:px-8">{props.notice}</p>}
         <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8">
           <Outlet />
         </main>
