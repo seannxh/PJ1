@@ -1,180 +1,74 @@
-import { GitHubIcon, BoltIcon } from '../components/icons'
+import { Lock, MessageSquareCode, Moon, ShieldCheck, Sun, Workflow } from 'lucide-react'
+import { Card, ErrorBanner, Logo, SeverityBadge } from '../components/ui'
 import { config } from '../config/env'
+import { useTheme } from '../lib/useTheme'
 
-const features = [
-  {
-    icon: (
-      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-      </svg>
-    ),
-    title: 'Instant Reviews',
-    description: 'Claude AI analyzes your pull request the moment it opens — no waiting, no bottlenecks. Get feedback in seconds, not hours.',
-    gradient: 'from-purple-500/20 to-purple-500/5',
-    iconColor: 'text-purple-400',
-    border: 'hover:border-purple-500/30',
-  },
-  {
-    icon: (
-      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-      </svg>
-    ),
-    title: 'Inline Comments',
-    description: 'Feedback is pinned to the exact file and line that needs attention — just like a senior engineer reviewing alongside you.',
-    gradient: 'from-cyan-500/20 to-cyan-500/5',
-    iconColor: 'text-cyan-400',
-    border: 'hover:border-cyan-500/30',
-  },
-  {
-    icon: (
-      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-      </svg>
-    ),
-    title: 'Severity Levels',
-    description: 'Issues are triaged as errors, warnings, or suggestions so your team knows what to fix now versus what to consider later.',
-    gradient: 'from-emerald-500/20 to-emerald-500/5',
-    iconColor: 'text-emerald-400',
-    border: 'hover:border-emerald-500/30',
-  },
+const FEATURES = [
+  { icon: Workflow, title: 'Automatic on every pull request', text: 'A GitHub App webhook starts a review when a pull request is opened or updated.' },
+  { icon: MessageSquareCode, title: 'Inline, line-accurate findings', text: 'Issues are posted on the changed lines as a single review, ranked by severity.' },
+  { icon: ShieldCheck, title: 'Access follows GitHub', text: 'You only see reviews for repositories GitHub says you can read.' },
 ]
 
 export default function Landing() {
+  const { dark, toggle } = useTheme()
+  const loginFailed = new URLSearchParams(window.location.search).get('error') === 'login'
+
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white overflow-x-hidden">
-      {/* Navbar */}
-      <header className="border-b border-white/[0.06] bg-[#0a0a0a]/80 backdrop-blur-xl">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex h-16 items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-cyan-500 shadow-lg shadow-purple-500/20">
-                <BoltIcon className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-sm font-semibold">ReviewAI</span>
-            </div>
-            <a
-              href={config.githubLoginUrl}
-              className="flex items-center gap-2 rounded-lg bg-white/5 border border-white/10 px-4 py-2 text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-all"
-            >
-              <GitHubIcon />
-              Sign in
-            </a>
+    <div className="min-h-screen">
+      <header className="border-b border-line">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Logo />
+          <div className="flex items-center gap-2">
+            <button onClick={toggle} aria-label={dark ? 'Use light theme' : 'Use dark theme'} className="rounded-md p-2 text-muted hover:bg-subtle hover:text-fg">
+              {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
+            </button>
+            <a href={config.githubLoginUrl} className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3.5 text-sm font-medium hover:bg-subtle">Sign in</a>
           </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative flex flex-col items-center justify-center px-4 pt-24 pb-32 text-center sm:pt-36">
-        {/* Background glow */}
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-          <div className="h-[600px] w-[600px] rounded-full bg-purple-600/10 blur-[120px]" />
-          <div className="absolute h-[400px] w-[400px] translate-x-32 rounded-full bg-cyan-600/8 blur-[100px]" />
-        </div>
+      <main className="mx-auto max-w-6xl px-4 sm:px-6">
+        {loginFailed && <div className="pt-6"><ErrorBanner>GitHub sign-in didn’t complete. Please try again.</ErrorBanner></div>}
 
-        {/* Badge */}
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-purple-500/20 bg-purple-500/5 px-4 py-1.5 text-xs font-medium text-purple-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-pulse" />
-          Powered by Claude AI
-        </div>
-
-        {/* Headline */}
-        <h1 className="relative mx-auto max-w-3xl text-5xl font-bold tracking-tight sm:text-7xl">
-          <span className="gradient-text">AI-powered</span>
-          <br />
-          <span className="text-white">code reviews</span>
-        </h1>
-
-        <p className="relative mt-6 max-w-xl text-lg text-gray-400 leading-relaxed">
-          AI-powered code reviews on every pull request.
-          <br className="hidden sm:block" />
-          Catch bugs, improve quality, ship faster.
-        </p>
-
-        {/* CTA */}
-        <div className="relative mt-10 flex flex-col sm:flex-row items-center gap-4">
-          <a
-            href={config.githubLoginUrl}
-            className="group flex items-center gap-3 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-500/25 transition-all hover:shadow-purple-500/40 hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <GitHubIcon />
-            Login with GitHub
-            <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </a>
-          <span className="text-xs text-gray-600">Free to start · No credit card required</span>
-        </div>
-
-        {/* Code preview mockup */}
-        <div className="relative mt-20 w-full max-w-2xl animate-slide-up">
-          <div className="glass rounded-2xl overflow-hidden shadow-2xl shadow-black/50">
-            <div className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.02] px-4 py-3">
-              <div className="h-3 w-3 rounded-full bg-red-500/60" />
-              <div className="h-3 w-3 rounded-full bg-yellow-500/60" />
-              <div className="h-3 w-3 rounded-full bg-emerald-500/60" />
-              <span className="ml-3 text-xs text-gray-600 font-mono">src/auth/middleware.ts · Line 42</span>
-            </div>
-            <div className="p-5 font-mono text-sm leading-relaxed text-left">
-              <div className="text-gray-500 text-xs mb-3">ReviewAI found 2 issues</div>
-              <div className="mb-4 rounded-lg bg-red-500/5 border border-red-500/20 p-3">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="text-xs font-semibold text-red-400">🔴 ERROR</span>
-                  <span className="text-xs text-gray-600 font-mono">middleware.ts:42</span>
-                </div>
-                <p className="text-xs text-gray-300">Unhandled promise rejection — <code className="text-red-300">verifyToken()</code> can throw but is not wrapped in a try/catch block.</p>
-              </div>
-              <div className="rounded-lg bg-yellow-500/5 border border-yellow-500/20 p-3">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="text-xs font-semibold text-yellow-400">🟡 WARNING</span>
-                  <span className="text-xs text-gray-600 font-mono">middleware.ts:55</span>
-                </div>
-                <p className="text-xs text-gray-300">JWT secret is read from <code className="text-yellow-300">process.env</code> on every request. Cache it outside the handler for performance.</p>
-              </div>
+        <section className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
+          <div>
+            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Code review that starts the moment you open a pull request</h1>
+            <p className="mt-5 max-w-xl text-lg text-muted">
+              ReviewAI uses Claude to look for bugs and security problems in each change, then comments on the exact lines.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <a href={config.githubLoginUrl} className="inline-flex h-11 items-center rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:opacity-90 dark:text-bg">
+                Sign in with GitHub
+              </a>
+              <span className="inline-flex items-center gap-1.5 text-sm text-muted"><Lock className="h-4 w-4" aria-hidden /> Invite-only repositories</span>
             </div>
           </div>
-          <div className="pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 h-24 w-3/4 rounded-full bg-purple-600/15 blur-2xl" />
-        </div>
-      </section>
 
-      {/* Features */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-32">
-        <div className="mb-14 text-center">
-          <h2 className="text-3xl font-bold text-white sm:text-4xl">Everything your team needs</h2>
-          <p className="mt-3 text-gray-500">From first commit to production — ReviewAI has you covered.</p>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-3">
-          {features.map((f) => (
-            <div
-              key={f.title}
-              className={`card-hover glass rounded-2xl p-6 border border-white/[0.06] bg-gradient-to-b ${f.gradient} ${f.border}`}
-            >
-              <div className={`mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-white/5 ${f.iconColor}`}>
-                {f.icon}
-              </div>
-              <h3 className="mb-2 text-base font-semibold text-white">{f.title}</h3>
-              <p className="text-sm text-gray-400 leading-relaxed">{f.description}</p>
+          <Card className="overflow-hidden shadow-xl">
+            <p className="border-b border-line bg-subtle/60 px-4 py-2.5 font-mono text-xs text-muted">Example · UserRepository.java</p>
+            <pre className="overflow-x-auto px-4 py-3 font-mono text-xs leading-6">
+{`  41   public User find(String id) {
+  42 +   String sql = "SELECT * FROM users WHERE id = " + id;
+  43 +   return jdbc.queryForObject(sql, mapper);`}
+            </pre>
+            <div className="space-y-2 border-t border-line p-4">
+              <SeverityBadge severity="error" />
+              <p className="text-sm">The query concatenates user input, which allows SQL injection.</p>
+              <p className="text-sm text-muted">Use a parameter: <code className="font-mono">WHERE id = ?</code></p>
             </div>
+          </Card>
+        </section>
+
+        <section aria-label="Features" className="grid gap-4 pb-24 sm:grid-cols-3">
+          {FEATURES.map(({ icon: Icon, title, text }) => (
+            <Card key={title} className="p-6">
+              <Icon className="h-5 w-5 text-brand" aria-hidden />
+              <h2 className="mt-4 font-semibold">{title}</h2>
+              <p className="mt-2 text-sm text-muted">{text}</p>
+            </Card>
           ))}
-        </div>
-      </section>
-
-      {/* Footer CTA */}
-      <section className="border-t border-white/[0.06] py-20 text-center">
-        <h2 className="text-2xl font-bold text-white">Ready to ship better code?</h2>
-        <p className="mt-3 text-gray-500 text-sm">Join teams already using ReviewAI.</p>
-        <a
-          href={config.githubLoginUrl}
-          className="mt-8 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-500/25 transition-all hover:shadow-purple-500/40 hover:scale-[1.02] active:scale-[0.98]"
-        >
-          <GitHubIcon />
-          Get started free
-        </a>
-      </section>
-
-      <footer className="border-t border-white/[0.04] py-8 text-center text-xs text-gray-700">
-        © {new Date().getFullYear()} ReviewAI · Built with Claude AI
-      </footer>
+        </section>
+      </main>
     </div>
   )
 }
