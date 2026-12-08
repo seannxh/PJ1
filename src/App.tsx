@@ -7,6 +7,8 @@ import Dashboard from './pages/Dashboard'
 import ReviewDetail from './pages/ReviewDetail'
 import Install from './pages/Install'
 import Demo from './pages/Demo'
+import DemoSignIn from './pages/DemoSignIn'
+import DemoApp from './pages/DemoApp'
 import { getMe } from './api/auth'
 import type { User } from './types'
 
@@ -51,7 +53,9 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         {/* the demo needs no server, so it sits outside the sign-in check */}
-        <Route path="/demo" element={<Demo />} />
+        <Route path="/demo" element={<DemoSignIn />} />
+        <Route path="/demo/walkthrough" element={<Demo />} />
+        <Route path="/demo/*" element={<DemoApp />} />
         <Route path="*" element={<SignedInRoutes />} />
       </Routes>
     </BrowserRouter>

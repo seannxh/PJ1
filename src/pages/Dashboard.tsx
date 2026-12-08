@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search } from 'lucide-react'
 import { Button, Card, EmptyState, ErrorBanner, SeverityBadge, Skeleton, StatusBadge } from '../components/ui'
 import NewReviewDialog from '../components/NewReviewDialog'
-import { getReviews } from '../api/reviews'
+import { useDataSource } from '../lib/dataSource'
 import { formatDateTime } from '../lib/formatDate'
 import { config } from '../config/env'
 import type { Review, ReviewStatus } from '../types'
@@ -21,6 +21,7 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
 }
 
 export default function Dashboard() {
+  const { base, getReviews } = useDataSource()
   const [reviews, setReviews] = useState<Review[] | null>(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
@@ -33,7 +34,7 @@ export default function Dashboard() {
     () => getReviews()
       .then((data) => { setReviews(data); setError('') })
       .catch((e: Error) => setError(e.message)),
-    [],
+    [getReviews],
   )
 
   useEffect(() => { load() }, [load])
@@ -127,7 +128,7 @@ export default function Dashboard() {
                 {visible.map((r) => (
                   <tr key={r.id} className="hover:bg-subtle/60">
                     <td className="px-4 py-3">
-                      <Link to={`/reviews/${r.id}`} className="font-medium hover:text-brand">{r.prTitle}</Link>
+                      <Link to={`${base}/reviews/${r.id}`} className="font-medium hover:text-brand">{r.prTitle}</Link>
                       <p className="mt-0.5 font-mono text-xs text-muted">{r.repoFullName} #{r.prNumber}</p>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3"><StatusBadge status={r.status} /></td>
@@ -147,7 +148,7 @@ export default function Dashboard() {
         )}
       </Card>
 
-      {creating && <NewReviewDialog onClose={() => setCreating(false)} onCreated={(r) => navigate(`/reviews/${r.id}`)} />}
+      {creating && <NewReviewDialog onClose={() => setCreating(false)} onCreated={(r) => navigate(`${base}/reviews/${r.id}`)} />}
     </div>
   )
 }
