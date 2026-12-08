@@ -3,64 +3,38 @@
 @tailwind utilities;
 
 @layer base {
-  html {
-    background-color: #0a0a0a;
-    color: #e5e7eb;
-    font-family: 'Inter', system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+  :root {
+    --bg: 247 248 250;
+    --surface: 255 255 255;
+    --subtle: 241 243 246;
+    --line: 226 229 235;
+    --fg: 17 24 39;
+    --muted: 100 110 128;
+    --brand: 79 70 229;
+    --danger: 200 40 45;
+    --warn: 171 100 0;
+    --info: 29 91 200;
+    --ok: 4 125 90;
+    color-scheme: light;
   }
-
-  body {
-    margin: 0;
+  .dark {
+    --bg: 11 13 18;
+    --surface: 18 21 28;
+    --subtle: 26 30 40;
+    --line: 38 43 56;
+    --fg: 231 234 242;
+    --muted: 141 150 170;
+    --brand: 129 135 255;
+    --danger: 248 113 113;
+    --warn: 251 191 36;
+    --info: 96 165 250;
+    --ok: 52 211 153;
+    color-scheme: dark;
   }
-
-  #root {
-    width: 100%;
-    min-height: 100svh;
-  }
-
-  * {
-    box-sizing: border-box;
-  }
-
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #111111;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #333333;
-    border-radius: 3px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #555555;
-  }
-}
-
-@layer utilities {
-  .gradient-text {
-    background: linear-gradient(135deg, #a855f7 0%, #06b6d4 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .glass {
-    background: rgba(255, 255, 255, 0.03);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-  }
-
-  .card-hover {
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-  }
-
-  .card-hover:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 32px rgba(168, 85, 247, 0.12);
-    border-color: rgba(168, 85, 247, 0.3);
+  html, body, #root { min-height: 100%; }
+  body { @apply bg-bg text-fg font-sans antialiased; }
+  :focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 }
