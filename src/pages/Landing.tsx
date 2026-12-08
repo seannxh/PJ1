@@ -1,4 +1,5 @@
-import { Lock, MessageSquareCode, Moon, ShieldCheck, Sun, Workflow } from 'lucide-react'
+import { Lock, MessageSquareCode, Moon, Play, ShieldCheck, Sun, Workflow } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Card, ErrorBanner, Logo, SeverityBadge } from '../components/ui'
 import { config } from '../config/env'
 import { useTheme } from '../lib/useTheme'
@@ -40,6 +41,9 @@ export default function Landing() {
               <a href={config.githubLoginUrl} className="inline-flex h-11 items-center rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:opacity-90 dark:text-bg">
                 Sign in with GitHub
               </a>
+              <Link to="/demo" className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-surface px-5 text-sm font-semibold hover:bg-subtle">
+                <Play className="h-4 w-4" aria-hidden /> Try the demo
+              </Link>
               <span className="inline-flex items-center gap-1.5 text-sm text-muted"><Lock className="h-4 w-4" aria-hidden /> Invite-only repositories</span>
             </div>
           </div>
